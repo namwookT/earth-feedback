@@ -49,3 +49,22 @@ table.list tr:hover td{background:#fafcff}
 
 .mkkey{font:700 1.6rem/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-align:center;padding:12px;border:1px dashed #999;border-radius:8px;user-select:all}
 .sheet.mk{max-width:520px}
+
+/* 상단 현황 3줄 */
+.stats{display:block}
+.statrow{display:grid;grid-template-columns:110px repeat(5,1fr);gap:10px;align-items:stretch;margin:0 0 10px}
+.statrow:last-child{margin-bottom:0}
+.statrow.r1,.statrow.r2{grid-template-columns:110px repeat(4,1fr)}
+.statrow .rt{display:flex;align-items:center;font-weight:800;font-size:13.5px;color:var(--ink);border-left:4px solid var(--brand);padding-left:8px}
+.statrow.r1 .rt{border-color:#3a8f6a}.statrow.r2 .rt{border-color:#b5701c}
+.statrow .stat{flex:none;min-width:0}
+.statrow.r1 .stat{background:#eef8f2}.statrow.r2 .stat{background:#fdf5e8}
+@media (max-width:900px){.statrow,.statrow.r1,.statrow.r2{grid-template-columns:repeat(2,1fr)}.statrow .rt{grid-column:1/-1}}
+/* 설정 묶음 */
+.setgroups{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.setbox{border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;margin:0;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.setbox legend{font-weight:800;font-size:13.5px;padding:0 6px}
+.setbox #examState{flex-basis:100%}
+@media (max-width:900px){.setgroups{grid-template-columns:1fr}}
+.setbox .tog{white-space:nowrap}.setbox select{width:auto;padding:6px 10px;font-size:14px}
+.setbox input[type=date]{width:auto;padding:5px 8px;font-size:14px}

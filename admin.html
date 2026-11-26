@@ -36,12 +36,21 @@
     <section class="card stats" id="stats"></section>
 
     <section class="card">
+      <div class="setgroups">
+        <fieldset class="setbox">
+          <legend>사전연습문항 피드백</legend>
+          <label class="tog"><input type="checkbox" id="setOpen"> 피드백 열람 허용</label>
+          <label class="tog"><input type="checkbox" id="setScores"> 문항별 정오표 표시</label>
+          <label class="tog"><input type="checkbox" id="setScans"> 답안지 스캔본 표시</label>
+        </fieldset>
+        <fieldset class="setbox">
+          <legend>2차 수행평가 결과</legend>
+          <label class="tog">공개 설정 <select id="setExam"><option value="auto">기간에만 열람</option><option value="open">항상 열람 허용</option><option value="closed">비공개</option></select></label>
+          <span class="tog" id="examDates">열람 기간 <input type="date" id="exFrom" aria-label="열람 시작일"> ~ <input type="date" id="exTo" aria-label="열람 종료일"></span>
+          <div class="muted small" id="examState"></div>
+        </fieldset>
+      </div>
       <div class="settings">
-        <label class="tog"><input type="checkbox" id="setOpen"> 학생 로그인 허용(열람 기간)</label>
-        <label class="tog"><input type="checkbox" id="setScores"> 문항별 정오표 표시</label>
-        <label class="tog"><input type="checkbox" id="setScans"> 답안지 스캔본 표시</label>
-        <label class="tog">2차 수행평가 결과 <select id="setExam"><option value="auto">기간에만 열기</option><option value="open">항상 열기</option><option value="closed">닫기</option></select></label>
-        <span class="muted small" id="examState"></span>
         <span class="grow"></span>
         <button class="btn small" id="btnMaster" type="button">학생 화면 마스터키</button>
         <button class="btn small" id="btnImport" type="button">데이터 가져오기</button>
@@ -56,7 +65,7 @@
         <select id="fClass"><option value="">전체 수업반</option></select>
         <select id="fStatus">
           <option value="">전체 상태</option><option value="pub">공개</option><option value="unpub">비공개</option>
-          <option value="nofb">피드백 없음</option><option value="nopw">비밀번호 없음</option><option value="locked">로그인 잠김</option><option value="loggedin">로그인한 학생</option><option value="notlogged">공개·미로그인</option>
+          <option value="nofb">피드백 없음</option><option value="nopw">비밀번호 없음</option><option value="locked">로그인 잠김</option><option value="loggedin">사전연습 피드백 확인</option><option value="notlogged">사전연습 피드백 미확인</option>
         </select>
       </div>
       <div class="bulk">

@@ -52,8 +52,12 @@
     try {
       const ex = await call("admin_list_exam"); const map = {}; (ex.rows || []).forEach(x => map[x.student_id] = x);
       r.students.forEach(s => s.exam = map[s.student_id] || null);
+      DATA.exam = ex;
       $("setExam").value = ex.mode || "auto";
-      $("examState").textContent = `열람 ${ex.info.from} ~ ${ex.info.to} · 지금 ${ex.info.open ? "열림" : "닫힘"} · 결과 ${(ex.rows || []).length}명`;
+      $("examState").textContent = (ex.mode || "auto") === "auto" ? `열람 ${ex.info.from}~${ex.info.to}. 지금 ${ex.info.open ? "열림" : "닫힘"}. 결과 ${(ex.rows || []).length}명` : "";
+      $("examState").classList.toggle("hidden", (ex.mode || "auto") !== "auto");
+      $("examDates").classList.toggle("hidden", (ex.mode || "auto") !== "auto");
+      $("exFrom").value = ex.info.from || ""; $("exTo").value = ex.info.to || "";
     } catch (e) { }
     $("viewLogin").classList.add("hidden"); $("viewAdmin").classList.remove("hidden"); $("topActions").classList.remove("hidden");
     $("setOpen").checked = String(r.settings.site_open) !== "false";
@@ -69,16 +73,19 @@
 
   function hasFb(s) { return s.summary || (s.strengths && s.strengths.length); }
   function renderStats() {
-    const S = DATA.students;
-    const byClass = {};
-    S.forEach(s => { byClass[s.class_room] = (byClass[s.class_room] || 0) + 1; });
-    const cells = [
-      ["전체 학생", S.length], ["피드백 등록", S.filter(hasFb).length], ["공개", S.filter(s => s.published).length],
-      ["비밀번호 설정", S.filter(s => s.has_password).length], ["학생이 변경", S.filter(s => s.pw_changed_by_student).length],
-      ["로그인 잠김", S.filter(s => s.locked).length],
-      ["로그인한 학생", S.filter(s => s.login_count > 0).length], ["공개·미로그인", S.filter(s => s.published && !s.login_count).length]
-    ].concat(Object.keys(byClass).sort().map(c => ["수업반 " + c, byClass[c]]));
-    $("stats").innerHTML = cells.map(([l, n]) => `<div class="stat"><div class="n">${n}</div><div class="l">${esc(l)}</div></div>`).join("");
+    const S = DATA.students, X = DATA.exam || { rows: [], info: {} };
+    const n = f => S.filter(f).length, cls = c => n(s => s.class_room === c);
+    const exRows = X.rows || [], exOpen = !!(X.info && X.info.open);
+    const rows = [
+      ["학생·비밀번호", [["전체 학생", S.length], ["수업반 2-9", cls("2-9")], ["수업반 2-10", cls("2-10")],
+        ["초기비밀번호 사용 학생", n(s => s.has_password && !s.pw_changed_by_student)], ["비밀번호 변경 학생", n(s => s.pw_changed_by_student)]]],
+      ["사전연습문항", [["사전연습문항 피드백 등록", n(hasFb)], ["사전연습문항 피드백 공개", n(s => s.published)],
+        ["사전연습 피드백 확인 학생", n(s => s.published && s.fb_view_count > 0)], ["사전연습 피드백 미확인 학생", n(s => s.published && !s.fb_view_count)]]],
+      ["2차 수행평가", [["2차 수행평가 채점 결과 등록", exRows.length], ["2차 수행평가 채점 결과 공개", exOpen ? exRows.length : 0],
+        ["2차 수행평가 결과 확인 학생", exRows.filter(r => r.view_count > 0).length], ["2차 수행평가 결과 미확인 학생", exRows.filter(r => !r.view_count).length]]]
+    ];
+    $("stats").innerHTML = rows.map(([t, cells], i) => `<div class="statrow r${i}"><div class="rt">${esc(t)}</div>` +
+      cells.map(([l, v]) => `<div class="stat"><div class="n">${v}</div><div class="l">${esc(l)}</div></div>`).join("") + "</div>").join("");
   }
 
   function filtered() {
@@ -88,7 +95,7 @@
       (!c || s.class_room === c) &&
       (!st || (st === "pub" && s.published) || (st === "unpub" && !s.published && hasFb(s)) || (st === "nofb" && !hasFb(s)) ||
         (st === "nopw" && !s.has_password) || (st === "locked" && s.locked) ||
-        (st === "loggedin" && s.login_count > 0) || (st === "notlogged" && s.published && !s.login_count)));
+        (st === "loggedin" && s.fb_view_count > 0) || (st === "notlogged" && s.published && !s.fb_view_count)));
   }
 
   function loginCell(s) {
@@ -143,6 +150,16 @@
 
   $("setOpen").addEventListener("change", async e => { await call("admin_set_setting", { p_key: "site_open", p_value: e.target.checked }); });
   $("setScores").addEventListener("change", async e => { await call("admin_set_setting", { p_key: "show_scores", p_value: e.target.checked }); });
+  async function saveDates() {
+    const f = $("exFrom").value, t = $("exTo").value;
+    if (!f || !t) return;
+    if (f > t) { alert("열람 시작일이 종료일보다 늦습니다."); await load(); return; }
+    const a = await call("admin_set_setting", { p_key: "exam_from", p_value: f });
+    const b = await call("admin_set_setting", { p_key: "exam_to", p_value: t });
+    if (!a.ok || !b.ok) alert((a.ok ? b : a).error || "저장하지 못했습니다.");
+    await load();
+  }
+  $("exFrom").addEventListener("change", saveDates); $("exTo").addEventListener("change", saveDates);
   $("setExam").addEventListener("change", async e => { await call("admin_set_setting", { p_key: "exam_mode", p_value: e.target.value }); await load(); });
   $("setScans").addEventListener("change", async e => { await call("admin_set_setting", { p_key: "show_scans", p_value: e.target.checked }); });
 
