@@ -49,6 +49,12 @@
   async function load() {
     const r = await call("admin_list");
     DATA = r;
+    try {
+      const ex = await call("admin_list_exam"); const map = {}; (ex.rows || []).forEach(x => map[x.student_id] = x);
+      r.students.forEach(s => s.exam = map[s.student_id] || null);
+      $("setExam").value = ex.mode || "auto";
+      $("examState").textContent = `열람 ${ex.info.from} ~ ${ex.info.to} · 지금 ${ex.info.open ? "열림" : "닫힘"} · 결과 ${(ex.rows || []).length}명`;
+    } catch (e) { }
     $("viewLogin").classList.add("hidden"); $("viewAdmin").classList.remove("hidden"); $("topActions").classList.remove("hidden");
     $("setOpen").checked = String(r.settings.site_open) !== "false";
     $("setScores").checked = String(r.settings.show_scores) === "true";
@@ -104,6 +110,7 @@
       <td><input type="checkbox" class="chk" data-id="${esc(s.student_id)}" ${selected.has(s.student_id) ? "checked" : ""} aria-label="${esc(s.name)} 선택"></td>
       <td>${esc(s.class_room)}</td><td>${esc(s.student_id)}</td><td>${esc(s.name)}</td>
       <td>${s.total != null ? esc(s.total) + "/25" : "-"}</td>
+      <td>${s.exam ? `${esc(s.exam.exam_type)} ${esc(s.exam.total)}점 <span class="muted small">${esc(s.exam.pages)}쪽</span>` : '<span class="badge warn">없음</span>'}</td>
       <td>${hasFb(s) ? (s.published ? '<span class="badge on">공개</span>' : '<span class="badge off">비공개</span>') : '<span class="badge warn">없음</span>'}</td>
       <td>${loginCell(s)}</td>
       <td>${pwBadge(s)}</td><td>${s.scan_count ? esc(s.scan_count) + "쪽" : '<span class="muted">-</span>'}</td>
@@ -136,6 +143,7 @@
 
   $("setOpen").addEventListener("change", async e => { await call("admin_set_setting", { p_key: "site_open", p_value: e.target.checked }); });
   $("setScores").addEventListener("change", async e => { await call("admin_set_setting", { p_key: "show_scores", p_value: e.target.checked }); });
+  $("setExam").addEventListener("change", async e => { await call("admin_set_setting", { p_key: "exam_mode", p_value: e.target.value }); await load(); });
   $("setScans").addEventListener("change", async e => { await call("admin_set_setting", { p_key: "show_scans", p_value: e.target.checked }); });
 
   // ---------- 편집 ----------
@@ -214,6 +222,7 @@
 
   // ---------- 가져오기 ----------
   let importRows = null;
+  let importKind = "practice";
   $("btnImport").addEventListener("click", () => { importRows = null; $("imFile").value = ""; $("imPreview").textContent = ""; $("imMsg").textContent = ""; $("imGo").disabled = true; $("imModal").classList.remove("hidden"); });
   $("imClose").addEventListener("click", () => $("imModal").classList.add("hidden"));
   $("imFile").addEventListener("change", async e => {
@@ -223,6 +232,12 @@
       importRows = Array.isArray(j) ? j : j.rows;
       if (!Array.isArray(importRows)) throw new Error();
       const nPw = importRows.filter(r => r.initial_password).length, nFb = importRows.filter(r => r.feedback).length;
+      importKind = j.kind === "exam" ? "exam" : "practice";
+      if (importKind === "exam") {
+        const nEx = importRows.reduce((a, r) => a + (r.exam_scans || []).length, 0);
+        $("imPreview").textContent = `[2차 수행평가 결과] 학생 ${importRows.length}명 · 채점지 ${nEx}쪽 · 초기 비밀번호는 비밀번호가 없는 학생에게만 설정`;
+        $("imGo").disabled = false; return;
+      }
       const nSc = importRows.reduce((a, r) => a + (r.scans || []).length, 0);
       const cls = [...new Set(importRows.map(r => r.class_room))].join(", ");
       $("imPreview").textContent = `학생 ${importRows.length}명 (수업반: ${cls}) · 피드백 ${nFb}건 · 초기 비밀번호 ${nPw}건 · 답안지 ${nSc}쪽`;
@@ -232,6 +247,25 @@
   $("imGo").addEventListener("click", async () => {
     if (!importRows) return;
     const m = $("imMsg");
+    if (importKind === "exam") {
+      try {
+        $("imGo").disabled = true;
+        const rows = importRows.map(r => { const o = Object.assign({}, r); delete o.exam_scans; return o; });
+        const r = await call("admin_import_exam", { p_rows: rows });
+        if (!r.ok) { m.className = "msg err"; m.textContent = r.error; return; }
+        const scans = importRows.flatMap(x => (x.exam_scans || []).map(s => [x.student_id, s]));
+        let done = 0, fail = 0;
+        for (const [sid, s] of scans) {
+          m.className = "msg"; m.textContent = `채점지 올리는 중… ${done + fail + 1}/${scans.length}`;
+          const u = await call("admin_upload_exam_scan", { p_student_id: sid, p_page: s.page, p_mime: s.mime || "image/jpeg", p_base64: s.base64 });
+          u.ok ? done++ : fail++;
+        }
+        await load();
+        m.className = fail ? "msg err" : "msg ok";
+        m.textContent = `완료: 학생 ${r.students}명, 2차 결과 ${r.exam}건, 새 비밀번호 ${r.passwords}건, 채점지 ${done}쪽` + (fail ? ` (실패 ${fail}쪽)` : "") + ". 가져온 파일은 PC에서 삭제하세요.";
+      } catch (e) { m.className = "msg err"; m.textContent = e.message; }
+      return;
+    }
     try {
       $("imGo").disabled = true;
       const rows = importRows.map(r => { const o = Object.assign({}, r); delete o.scans; return o; });
@@ -257,7 +291,7 @@
   function exportRows() {
     return DATA.students.map(s => {
       const row = { "수업반": s.class_room, "학번": s.student_id, "이름": s.name, "공개": s.published ? "공개" : "비공개",
-        "총점(25)": s.total, "획득(15)": s.earned, "수행평가명": s.title || "",
+        "총점(25)": s.total, "2차 유형": s.exam ? s.exam.exam_type : "", "2차 총점": s.exam ? s.exam.total : "", "획득(15)": s.earned, "수행평가명": s.title || "",
         "답안지(쪽)": s.scan_count || 0, "로그인 횟수": s.login_count || 0,
         "첫 로그인": s.first_login_at ? new Date(s.first_login_at).toLocaleString("ko-KR") : "", "마지막 로그인": s.last_login_at ? new Date(s.last_login_at).toLocaleString("ko-KR") : "", "잘한 점": flat(s.strengths), "보완할 점": flat(s.improvements), "개선 방향": flat(s.directions), "종합 피드백": s.summary || "" };
       (s.items || []).forEach(i => { row[i.q] = i.score === 1 ? 1 : i.score === 0 ? 0 : ""; });

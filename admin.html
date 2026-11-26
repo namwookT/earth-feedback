@@ -40,6 +40,8 @@
         <label class="tog"><input type="checkbox" id="setOpen"> 학생 로그인 허용(열람 기간)</label>
         <label class="tog"><input type="checkbox" id="setScores"> 문항별 정오표 표시</label>
         <label class="tog"><input type="checkbox" id="setScans"> 답안지 스캔본 표시</label>
+        <label class="tog">2차 수행평가 결과 <select id="setExam"><option value="auto">기간에만 열기</option><option value="open">항상 열기</option><option value="closed">닫기</option></select></label>
+        <span class="muted small" id="examState"></span>
         <span class="grow"></span>
         <button class="btn small" id="btnMaster" type="button">학생 화면 마스터키</button>
         <button class="btn small" id="btnImport" type="button">데이터 가져오기</button>
@@ -65,7 +67,7 @@
       </div>
       <div class="tablewrap">
         <table class="list">
-          <thead><tr><th><input type="checkbox" id="chkAll" aria-label="전체 선택"></th><th>수업반</th><th>학번</th><th>이름</th><th>점수</th><th>공개</th><th>학생 로그인</th><th>비밀번호</th><th>답안지</th><th>수정일</th><th></th></tr></thead>
+          <thead><tr><th><input type="checkbox" id="chkAll" aria-label="전체 선택"></th><th>수업반</th><th>학번</th><th>이름</th><th>사전연습</th><th>2차 결과</th><th>공개</th><th>학생 로그인</th><th>비밀번호</th><th>답안지</th><th>수정일</th><th></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>

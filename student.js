@@ -1,7 +1,10 @@
 (function () {
   const { rpc, store, esc, cfg } = window.FB;
   const $ = id => document.getElementById(id);
-  const TOKEN = "fb_student_token";
+  const TOKEN = "fb_student_token", MODE = "fb_mode";
+  const modeNow = () => store.get(MODE) === "exam" ? "exam" : "practice";
+  const fmtD = s => s ? s.replace(/-/g, ".") + "." : "";
+  let INFO = null, examImgs = [];
   if (cfg.SCHOOL_LABEL) $("brand").innerHTML = "<b>" + esc(cfg.SCHOOL_LABEL) + "</b> 수행평가 피드백";
 
   let D = null;                 // 현재 학생 데이터 (서버 응답)
@@ -13,6 +16,7 @@
     store.del(TOKEN);
     Object.values(imgCache).forEach(x => URL.revokeObjectURL(x.url));
     for (const k in imgCache) delete imgCache[k];
+    examImgs.forEach(u => URL.revokeObjectURL(u)); examImgs = [];
     D = null; document.body.classList.remove("wide");
     $("viewFeedback").classList.add("hidden"); $("viewFeedback").innerHTML = "";
     $("topActions").classList.add("hidden"); $("viewLogin").classList.remove("hidden");
@@ -190,13 +194,15 @@
 
   function render() {
     $("btnPw").classList.toggle("hidden", !!D.preview);
+    $("btnSwitch").textContent = "2차 수행평가 결과 보기";
     const hero = `<section class="card hero"><div class="who">${esc(D.name)}<small>${esc(D.student_id)}</small></div>` +
       `<div class="title">${esc(D.title || "")}</div>` +
       (D.preview ? `<span class="tag preview">교사 미리보기${D.is_public === false ? " · 학생에게 아직 비공개" : ""}</span>` : "") +
       (D.updated_at ? `<span class="tag">피드백 업데이트 ${esc(new Date(D.updated_at).toLocaleDateString("ko-KR"))}</span>` : "") + "</section>";
     if (!D.published) {
-      $("viewFeedback").innerHTML = hero + '<section class="card notice"><div class="big" aria-hidden="true">⏳</div>' +
-        "<p>아직 피드백이 공개되지 않았어요.<br>선생님이 검토를 마치면 이곳에서 확인할 수 있어요.</p></section>";
+      $("viewFeedback").innerHTML = hero + '<section class="card notice"><div class="big" aria-hidden="true">📄</div>' +
+        (D.closed ? "<p>지금은 사전연습문항 피드백 열람 기간이 아니에요.</p></section>"
+          : "<p>확인할 수 있는 사전연습문항 피드백이 없어요.<br>사전연습문항을 제출하지 않았거나 아직 공개 전이에요.</p></section>");
       return;
     }
     const tabs = [];
@@ -224,6 +230,7 @@
   async function load() {
     const t = store.get(TOKEN);
     if (!t) return showLogin();
+    if (modeNow() === "exam") return loadExam(t);
     try {
       D = await rpc("student_get_feedback", { p_token: t });
       D.scan_pages = D.scan_pages || []; D.annotations = D.annotations || [];
@@ -232,8 +239,75 @@
     } catch (e) { showLogin(e.message); }
   }
 
+
+  // ---------- 2차 수행평가 결과 ----------
+  function setMode(m) {
+    store.set(MODE, m);
+    document.querySelectorAll(".mode").forEach(b => b.setAttribute("aria-checked", String(b.dataset.mode === m)));
+    $("loginForm").classList.remove("hidden");
+    $("btnLogin").textContent = m === "exam" ? "2차 수행평가 결과 확인하기" : "사전연습문항 피드백 확인하기";
+  }
+  document.querySelectorAll(".mode").forEach(b => b.addEventListener("click", () => { setMode(b.dataset.mode); $("sid").focus(); }));
+  if (store.get(MODE)) setMode(modeNow());
+  rpc("exam_info", {}).then(i => { INFO = i; $("examPeriod").textContent = `열람 기간: ${fmtD(i.from)} ~ ${fmtD(i.to)}`; }).catch(() => { });
+
+  function examHero(E) {
+    return `<section class="card hero"><div class="who">${esc(E.name)}<small>${esc(E.student_id)}</small></div>` +
+      `<div class="title">${esc((E.info && E.info.title) || "2차 수행평가")}</div>` +
+      (E.preview ? '<span class="tag preview">교사 미리보기</span>' : "") + "</section>";
+  }
+  function qnaBox(E) {
+    const i = E.info || INFO || {};
+    return `<section class="card qna"><div class="qt">질의응답 안내</div><p>${esc(i.qna || "")}</p>` +
+      `<p class="period">결과 열람 기간: ${esc(fmtD(i.from))} ~ ${esc(fmtD(i.to))}</p></section>`;
+  }
+  async function loadExam(t) {
+    let E;
+    try { E = await rpc("student_get_exam", { p_token: t }); } catch (e) { return showLogin(e.message); }
+    $("viewLogin").classList.add("hidden"); $("topActions").classList.remove("hidden"); $("viewFeedback").classList.remove("hidden");
+    $("btnPw").classList.toggle("hidden", !!E.preview);
+    $("btnSwitch").textContent = "사전연습 피드백 보기";
+    document.body.classList.remove("wide");
+    const V = $("viewFeedback");
+    if (!E.open) {
+      V.innerHTML = examHero(E) + `<section class="card notice"><div class="big" aria-hidden="true">📅</div><p>지금은 2차 수행평가 결과 열람 기간이 아니에요.<br>열람 기간: ${esc(fmtD(E.info.from))} ~ ${esc(fmtD(E.info.to))}</p></section>` + qnaBox(E);
+      return;
+    }
+    if (!E.has_result) {
+      V.innerHTML = examHero(E) + '<section class="card notice"><div class="big" aria-hidden="true">⏳</div><p>아직 채점 결과가 등록되지 않았어요.<br>잠시 후 다시 확인해 주세요.</p></section>' + qnaBox(E);
+      return;
+    }
+    V.innerHTML = examHero(E) +
+      `<section class="card score"><div class="sc"><b>${esc(E.total)}</b>점 <span class="of">/ 25점</span></div>` +
+      (E.exam_type ? `<span class="chip">${esc(E.exam_type)}형</span>` : "") + "</section>" + qnaBox(E) +
+      `<section class="card"><div class="sec-h"><h2>채점된 내 답안지</h2><span class="cnt">${E.pages.length}쪽 · 누르면 크게 보기</span></div><div id="examPages" class="exam-pages"></div></section>`;
+    window.scrollTo(0, 0);
+    const box = $("examPages");
+    for (const p of E.pages) {
+      const fig = document.createElement("figure"); fig.className = "exam-page"; fig.innerHTML = `<div class="loading">${p}쪽 불러오는 중…</div>`;
+      box.appendChild(fig);
+      try {
+        const r = await rpc("student_get_exam_scan", { p_token: t, p_page: p });
+        if (!r.ok) { fig.innerHTML = `<div class="loading">${esc(r.error)}</div>`; continue; }
+        const bin = atob(r.data), u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([u8], { type: r.mime })); examImgs.push(url);
+        const img = new Image(); img.src = url; img.alt = `채점된 답안지 ${p}쪽`;
+        img.addEventListener("click", () => fig.classList.toggle("zoom"));
+        fig.innerHTML = ""; fig.appendChild(img);
+        const cap = document.createElement("figcaption"); cap.textContent = `${p}쪽`; fig.appendChild(cap);
+      } catch (e) { if (e.auth) return showLogin(e.message); fig.innerHTML = `<div class="loading">불러오지 못했어요.</div>`; }
+    }
+  }
+  $("btnSwitch").addEventListener("click", () => {
+    store.set(MODE, modeNow() === "exam" ? "practice" : "exam");
+    examImgs.forEach(u => URL.revokeObjectURL(u)); examImgs = [];
+    load();
+  });
+
   $("loginForm").addEventListener("submit", async ev => {
     ev.preventDefault();
+    if (!store.get(MODE)) { $("loginMsg").textContent = "확인할 내용을 먼저 골라 주세요."; return; }
     const btn = $("btnLogin"); btn.disabled = true; $("loginMsg").textContent = "";
     try {
       const r = await rpc("student_login", { p_student_id: $("sid").value.trim(), p_password: $("pw").value });
