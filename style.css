@@ -140,7 +140,6 @@ body.wide .wrap{max-width:1180px}
 .qna p{margin:6px 0 0;font-size:15px}.qna .period{font-size:13px;color:var(--muted)}
 .exam-pages{display:grid;gap:14px}
 .exam-page{margin:0;border:1px solid var(--line);border-radius:10px;overflow:auto;background:#fff}
-.exam-page img{display:block;width:100%;height:auto;cursor:zoom-in}
-.exam-page.zoom img{width:auto;max-width:none;cursor:zoom-out}
+.exam-page img{display:block;width:100%;height:auto}
 .exam-page figcaption{font-size:12px;color:var(--muted);text-align:center;padding:4px}
 .exam-page .loading{padding:40px;text-align:center;color:var(--muted)}

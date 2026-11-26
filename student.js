@@ -280,7 +280,7 @@
     V.innerHTML = examHero(E) +
       `<section class="card score"><div class="sc"><b>${esc(E.total)}</b>점 <span class="of">/ 25점</span></div>` +
       (E.exam_type ? `<span class="chip">${esc(E.exam_type)}형</span>` : "") + "</section>" + qnaBox(E) +
-      `<section class="card"><div class="sec-h"><h2>채점된 내 답안지</h2><span class="cnt">${E.pages.length}쪽 · 누르면 크게 보기</span></div><div id="examPages" class="exam-pages"></div></section>`;
+      `<section class="card"><div class="sec-h"><h2>채점된 내 답안지</h2><span class="cnt">${E.pages.length}쪽</span></div><div id="examPages" class="exam-pages"></div></section>`;
     window.scrollTo(0, 0);
     const box = $("examPages");
     for (const p of E.pages) {
@@ -293,7 +293,6 @@
         for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
         const url = URL.createObjectURL(new Blob([u8], { type: r.mime })); examImgs.push(url);
         const img = new Image(); img.src = url; img.alt = `채점된 답안지 ${p}쪽`;
-        img.addEventListener("click", () => fig.classList.toggle("zoom"));
         fig.innerHTML = ""; fig.appendChild(img);
         const cap = document.createElement("figcaption"); cap.textContent = `${p}쪽`; fig.appendChild(cap);
       } catch (e) { if (e.auth) return showLogin(e.message); fig.innerHTML = `<div class="loading">불러오지 못했어요.</div>`; }
