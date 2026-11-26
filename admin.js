@@ -160,6 +160,9 @@
     await load();
   }
   $("exFrom").addEventListener("change", saveDates); $("exTo").addEventListener("change", saveDates);
+  ["exFrom", "exTo"].forEach(id => $(id).addEventListener("input", () => {
+    const st = $("examState"); st.textContent = st.textContent.replace(/^열람 [^.]*\./, `열람 ${$("exFrom").value}~${$("exTo").value}.`);
+  }));
   $("setExam").addEventListener("change", async e => { await call("admin_set_setting", { p_key: "exam_mode", p_value: e.target.value }); await load(); });
   $("setScans").addEventListener("change", async e => { await call("admin_set_setting", { p_key: "show_scans", p_value: e.target.checked }); });
 
