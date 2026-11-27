@@ -68,3 +68,7 @@ table.list tr:hover td{background:#fafcff}
 @media (max-width:900px){.setgroups{grid-template-columns:1fr}}
 .setbox .tog{white-space:nowrap}.setbox select{width:auto;padding:6px 10px;font-size:14px}
 .setbox input[type=date]{width:auto;padding:5px 8px;font-size:14px}
+.linkv{appearance:none;border:0;background:none;padding:2px 4px;font:inherit;color:var(--brand);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
+.linkv:hover{background:#eef3fb;border-radius:6px}
+.modal .sheet.pvsheet{max-width:1200px;width:96vw;height:92vh;display:flex;flex-direction:column;padding:12px 14px}
+#pvFrame{flex:1;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg,#eef3f8);margin-top:8px}

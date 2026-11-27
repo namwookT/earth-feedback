@@ -116,11 +116,11 @@
     $("rows").innerHTML = list.map(s => `<tr>
       <td><input type="checkbox" class="chk" data-id="${esc(s.student_id)}" ${selected.has(s.student_id) ? "checked" : ""} aria-label="${esc(s.name)} 선택"></td>
       <td>${esc(s.class_room)}</td><td>${esc(s.student_id)}</td><td>${esc(s.name)}</td>
-      <td>${s.total != null ? esc(s.total) + "/25" : "-"}</td>
-      <td>${s.exam ? `${esc(s.exam.exam_type)} ${esc(s.exam.total)}점 <span class="muted small">${esc(s.exam.pages)}쪽</span>` : '<span class="badge warn">없음</span>'}</td>
+      <td>${hasFb(s) && s.total != null ? `<button type="button" class="linkv pv" data-id="${esc(s.student_id)}" data-mode="practice" title="학생 화면 보기">${esc(s.total)}/25</button>` : '<span class="muted">-</span>'}</td>
+      <td>${s.exam ? `<button type="button" class="linkv pv" data-id="${esc(s.student_id)}" data-mode="exam" title="학생 화면 보기">${esc(s.exam.exam_type)} ${esc(s.exam.total)}/25</button>` : '<span class="badge warn">없음</span>'}</td>
       <td>${hasFb(s) ? (s.published ? '<span class="badge on">공개</span>' : '<span class="badge off">비공개</span>') : '<span class="badge warn">없음</span>'}</td>
       <td>${loginCell(s)}</td>
-      <td>${pwBadge(s)}</td><td>${s.scan_count ? esc(s.scan_count) + "쪽" : '<span class="muted">-</span>'}</td>
+      <td>${pwBadge(s)}</td>
       <td class="muted small">${s.updated_at ? esc(new Date(s.updated_at).toLocaleString("ko-KR")) : ""}</td>
       <td><button class="btn small ed" data-id="${esc(s.student_id)}" type="button">편집</button></td></tr>`).join("");
     $("listHint").textContent = `${list.length}명 표시 / 전체 ${DATA.students.length}명`;
@@ -133,7 +133,27 @@
     const id = e.target.dataset.id; e.target.checked ? selected.add(id) : selected.delete(id);
     $("selCount").textContent = `${selected.size}명 선택`;
   });
-  $("rows").addEventListener("click", e => { if (e.target.classList.contains("ed")) openEditor(e.target.dataset.id); });
+  $("rows").addEventListener("click", e => {
+    if (e.target.classList.contains("ed")) openEditor(e.target.dataset.id);
+    if (e.target.classList.contains("pv")) openPreview(e.target.dataset.id, e.target.dataset.mode);
+  });
+  // ---------- 학생 화면 미리보기 (교사 세션으로 미리보기 토큰 발급) ----------
+  async function openPreview(sid, mode) {
+    const s = DATA.students.find(x => x.student_id === sid);
+    const r = await call("admin_preview_token", { p_student_id: sid });
+    if (!r.ok) { alert(r.error || "열 수 없습니다."); return; }
+    store.set("fb_student_token", r.token); store.set("fb_mode", mode);
+    $("pvTitle").textContent = `${s ? s.name + " " : ""}${sid} · ${mode === "exam" ? "2차 수행평가 결과" : "사전연습 피드백"} (학생 화면)`;
+    $("pvFrame").src = "index.html?preview=" + Date.now();
+    $("pvModal").classList.remove("hidden");
+  }
+  function closePreview() {
+    const t = store.get("fb_student_token");
+    $("pvModal").classList.add("hidden"); $("pvFrame").src = "about:blank";
+    if (t) rpc("logout", { p_token: t }).catch(() => { });
+    store.del("fb_student_token"); store.del("fb_mode");
+  }
+  $("pvClose").addEventListener("click", closePreview);
   $("chkAll").addEventListener("change", e => { filtered().forEach(s => e.target.checked ? selected.add(s.student_id) : selected.delete(s.student_id)); renderRows(); });
   ["q", "fClass", "fStatus"].forEach(id => $(id).addEventListener("input", renderRows));
 
