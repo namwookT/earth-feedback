@@ -4,7 +4,7 @@
   const TOKEN = "fb_student_token", MODE = "fb_mode";
   const modeNow = () => store.get(MODE) === "exam" ? "exam" : "practice";
   const fmtD = s => s ? s.replace(/-/g, ".") + "." : "";
-  let INFO = null, examImgs = [];
+  let INFO = null, examImgs = [], KEY = null, keyQ = null;
   if (cfg.SCHOOL_LABEL) $("brand").innerHTML = "<b>" + esc(cfg.SCHOOL_LABEL) + "</b> 수행평가 피드백";
 
   let D = null;                 // 현재 학생 데이터 (서버 응답)
@@ -277,10 +277,13 @@
       V.innerHTML = examHero(E) + '<section class="card notice"><div class="big" aria-hidden="true">⏳</div><p>아직 채점 결과가 등록되지 않았어요.<br>잠시 후 다시 확인해 주세요.</p></section>' + qnaBox(E);
       return;
     }
+    KEY = E.key || null;
     V.innerHTML = examHero(E) +
       `<section class="card score"><div class="sc"><b>${esc(E.total)}</b>점 <span class="of">/ 25점</span></div>` +
       (E.exam_type ? `<span class="chip">${esc(E.exam_type)}형</span>` : "") + "</section>" + qnaBox(E) +
-      `<section class="card"><div class="sec-h"><h2>채점된 내 답안지</h2><span class="cnt">${E.pages.length}쪽</span></div><div id="examPages" class="exam-pages"></div></section>`;
+      `<section class="card"><div class="sec-h"><h2>채점된 내 답안지</h2><span class="cnt">${E.pages.length}쪽</span></div>` +
+      (E.key ? '<p class="keyhint">답안지에서 문제나 답안 부분을 누르면 그 문항의 <b>채점 기준</b>과 <b>모범 답안</b>을 볼 수 있어요.</p>' : "") +
+      `<div id="examPages" class="exam-pages"></div></section>`;
     window.scrollTo(0, 0);
     const box = $("examPages");
     for (const p of E.pages) {
@@ -293,11 +296,48 @@
         for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
         const url = URL.createObjectURL(new Blob([u8], { type: r.mime })); examImgs.push(url);
         const img = new Image(); img.src = url; img.alt = `채점된 답안지 ${p}쪽`;
-        fig.innerHTML = ""; fig.appendChild(img);
+        fig.innerHTML = ""; const wrap = document.createElement("div"); wrap.className = "xwrap"; wrap.appendChild(img);
+        if (KEY) KEY.regions.filter(g => g.page === p).forEach(g => {
+          const b = document.createElement("button"); b.type = "button"; b.className = "xr"; b.dataset.q = g.q;
+          b.setAttribute("aria-label", `${g.q}번 채점 기준과 모범 답안 보기`);
+          b.style.left = g.box[0] * 100 + "%"; b.style.top = g.box[1] * 100 + "%";
+          b.style.width = (g.box[2] - g.box[0]) * 100 + "%"; b.style.height = (g.box[3] - g.box[1]) * 100 + "%";
+          b.addEventListener("click", () => openKey(g.q)); wrap.appendChild(b);
+        });
+        fig.appendChild(wrap);
         const cap = document.createElement("figcaption"); cap.textContent = `${p}쪽`; fig.appendChild(cap);
       } catch (e) { if (e.auth) return showLogin(e.message); fig.innerHTML = `<div class="loading">불러오지 못했어요.</div>`; }
     }
   }
+
+  // ---------- 채점 기준·모범 답안 팝업 ----------
+  function keyHtml(q) {
+    const it = KEY.items[q]; if (!it) return "<p>이 문항의 자료가 없어요.</p>";
+    const br = s => esc(s).replace(/\n/g, "<br>");
+    let h = `<div class="kq">${esc(q)}</div><div class="kblk crit"><div class="kt">채점 기준</div><p>${br(it.c)}</p></div>` +
+      `<div class="kblk ans"><div class="kt">모범 답안</div>`;
+    if (it.table) {
+      const T = it.table, row = (lab, arr, cls) => `<tr class="${cls || ""}"><th>${lab}</th>${arr.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`;
+      h += `<div class="ktable"><table>${row("고도(km)", T.h.map(v => v === 0 ? "0" : Number(v).toFixed(1)), "hd")}` +
+        row("대기 기온(℃)", T.env, "env") + row("A 기온(℃)", T.t, "fill") + row("A 이슬점(℃)", T.td, "fill") + "</table></div>" +
+        `<img class="kimg" src="${esc(KEY.graph)}" alt="공기덩어리 A의 기온을 0.2km 간격으로 점을 찍고 선으로 연결한 단열선도">`;
+    } else h += `<p>${br(it.a)}</p>`;
+    h += "</div>" + (it.note ? `<p class="knote">${br(it.note)}</p>` : "");
+    return h;
+  }
+  function openKey(q) {
+    if (!KEY) return; keyQ = q;
+    $("keyBody").innerHTML = keyHtml(q);
+    const i = KEY.order.indexOf(q);
+    $("keyPrev").disabled = i <= 0; $("keyNext").disabled = i >= KEY.order.length - 1;
+    $("keyModal").classList.remove("hidden"); $("keyClose").focus();
+  }
+  $("keyClose").addEventListener("click", () => $("keyModal").classList.add("hidden"));
+  $("keyModal").addEventListener("click", e => { if (e.target.id === "keyModal") $("keyModal").classList.add("hidden"); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") $("keyModal").classList.add("hidden"); });
+  $("keyPrev").addEventListener("click", () => { const i = KEY.order.indexOf(keyQ); if (i > 0) openKey(KEY.order[i - 1]); });
+  $("keyNext").addEventListener("click", () => { const i = KEY.order.indexOf(keyQ); if (i < KEY.order.length - 1) openKey(KEY.order[i + 1]); });
+
   $("btnSwitch").addEventListener("click", () => {
     store.set(MODE, modeNow() === "exam" ? "practice" : "exam");
     examImgs.forEach(u => URL.revokeObjectURL(u)); examImgs = [];

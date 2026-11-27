@@ -143,3 +143,22 @@ body.wide .wrap{max-width:1180px}
 .exam-page img{display:block;width:100%;height:auto}
 .exam-page figcaption{font-size:12px;color:var(--muted);text-align:center;padding:4px}
 .exam-page .loading{padding:40px;text-align:center;color:var(--muted)}
+
+/* 채점 기준·모범 답안 */
+.keyhint{font-size:13.5px;color:var(--muted);margin:0 0 10px}
+.xwrap{position:relative}
+.xr{position:absolute;background:transparent;border:0;padding:0;margin:0;cursor:pointer;border-radius:6px}
+.xr:hover,.xr:focus-visible{background:rgba(47,95,158,.08);outline:2px solid rgba(47,95,158,.35)}
+.modal .sheet.keysheet{max-width:760px;width:calc(100% - 24px);max-height:88vh;overflow:auto}
+.keyhead{display:flex;align-items:center;gap:8px}.keyhead h2{margin:0;font-size:17px;flex:1}
+.kq{display:inline-block;margin:10px 0 6px;font-weight:800;font-size:15px;background:var(--brand);color:#fff;border-radius:8px;padding:2px 10px}
+.kblk{border-radius:10px;padding:10px 12px;margin:8px 0}.kblk p{margin:4px 0 0;font-size:15px;line-height:1.7}
+.kblk .kt{font-weight:800;font-size:13px}
+.kblk.crit{background:#eef3fb}.kblk.crit .kt{color:var(--brand)}
+.kblk.ans{background:#eef8f2}.kblk.ans .kt{color:#2c7a55}
+.knote{font-size:13px;color:var(--muted);margin:6px 2px}
+.ktable{overflow-x:auto;margin:6px 0}.ktable table{border-collapse:collapse;font-size:12.5px;white-space:nowrap}
+.ktable th,.ktable td{border:1px solid #c9d3e0;padding:3px 6px;text-align:center;background:#fff}
+.ktable th{background:#e8edf4}.ktable tr.hd td{background:#e8edf4;font-weight:700}.ktable tr.fill td{font-weight:700;color:#1f5c3f}
+.kimg{display:block;width:100%;max-width:640px;margin:8px auto 0;border:1px solid var(--line);border-radius:8px;background:#fff}
+.keynav{display:flex;justify-content:space-between;margin-top:10px}

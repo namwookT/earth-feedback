@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>2차 수행평가 확인</title>
-<link rel="stylesheet" href="style.css?v=20261126b">
+<link rel="stylesheet" href="style.css?v=20261127a">
 </head>
 <body>
 <div class="wrap">
@@ -53,6 +53,15 @@
   <div class="foot">이 페이지의 내용은 본인만 볼 수 있어요. 다른 사람에게 비밀번호를 알려 주지 마세요.</div>
 </div>
 
+<!-- 채점 기준·모범 답안 -->
+<div class="modal hidden" id="keyModal" role="dialog" aria-modal="true" aria-labelledby="keyTitle">
+  <div class="sheet keysheet">
+    <div class="keyhead"><h2 id="keyTitle">채점 기준과 모범 답안</h2><button class="btn small" id="keyClose" type="button">닫기</button></div>
+    <div id="keyBody"></div>
+    <div class="keynav"><button class="btn small" id="keyPrev" type="button">◀ 이전 문항</button><button class="btn small" id="keyNext" type="button">다음 문항 ▶</button></div>
+  </div>
+</div>
+
 <!-- 비밀번호 변경 -->
 <div class="modal hidden" id="pwModal" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
   <div class="sheet">
@@ -70,8 +79,8 @@
   </div>
 </div>
 
-<script src="config.js?v=20261126b"></script>
-<script src="api.js?v=20261126b"></script>
-<script src="student.js?v=20261126b"></script>
+<script src="config.js?v=20261127a"></script>
+<script src="api.js?v=20261127a"></script>
+<script src="student.js?v=20261127a"></script>
 </body>
 </html>
